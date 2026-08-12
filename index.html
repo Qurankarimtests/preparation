@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📚 نظام تحضير الدروس - المعلم</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* ============================================
+           التصميم الموحد
+           ============================================ */
+        :root {
+            --primary: #667eea;
+            --primary-dark: #5a67d8;
+            --secondary: #764ba2;
+            --success: #48bb78;
+            --danger: #fc8181;
+            --warning: #f6ad55;
+            --info: #63b3ed;
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --shadow: 0 20px 60px rgba(0,0,0,0.15);
+            --radius: 16px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Tahoma', Arial, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            padding: 20px;
+            direction: rtl;
+        }
+        
+        .app-container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        
+        .main-card {
+            background: rgba(255,255,255,0.98);
+            backdrop-filter: blur(10px);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 40px;
+            animation: slideUp 0.6s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        /* ============================================
+           الهيدر
+           ============================================ */
+        .app-header {
+            text-align: center;
+            margin-bottom: 35px;
+            padding-bottom: 25px;
+            border-bottom: 2px solid #f0f0f0;
+            position: relative;
+        }
+        
+        .app-header .logo {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 10px;
+        }
+        
+        .app-header h1 {
+            font-size: 32px;
+            color: #2d3748;
+            font-weight: 700;
+        }
+        
+        .app-header .subtitle {
+            color: #718096;
+            font-size: 16px;
+            margin-top: 5px;
+        }
+        
+        .app-header .version {
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: var(--primary);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .app-header .role-badge {
+            display: inline-block;
+            background: var(--success);
+            color: white;
+            padding: 2px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        
+        /* ============================================
+           نموذج تسجيل الدخول
+           ============================================ */
+        .login-section {
+            max-width: 450px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+        
+        .login-section h2 {
+            text-align: center;
+            color: #2d3748;
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .login-section .login-desc {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 25px;
+        }
+        
+        .login-section .input-group {
+            margin-bottom: 18px;
+        }
+        
+        .login-section .input-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 14px;
+        }
+        
+        .login-section .input-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: var(--transition);
+            font-family: inherit;
+        }
+        
+        .login-section .input-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+        }
+        
+        .login-section .input-group input::placeholder {
+            color: #a0aec0;
+        }
+        
+        .login-btn {
+            width: 100%;
+            padding: 15px;
+            background: var(--bg-gradient);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .login-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .login-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        
+        .login-btn .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        .login-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .login-tabs button {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+            font-size: 14px;
+        }
+        
+        .login-tabs button.active {
+            border-color: var(--primary);
+            background: #f8f9ff;
+            color: var(--primary);
+        }
+        
+        .login-tabs button:hover:not(.active) {
+            border-color: var(--primary);
+        }
+        
+        /* ============================================
+           قسم المستخدم
+           ============================================ */
+        .user-section {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .user-profile {
+            background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+            border-radius: 12px;
+            padding: 25px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            border: 1px solid #e8ecff;
+        }
+        
+        .user-profile .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .user-profile .avatar {
+            width: 60px;
+            height: 60px;
+            background: var(--bg-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 28px;
+            font-weight: 700;
+        }
+        
+        .user-profile .user-details .name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #2d3748;
+        }
+        
+        .user-profile .user-details .email {
+            color: #718096;
+            font-size: 14px;
+        }
+        
+        .user-profile .user-stats {
+            display: flex;
+            gap: 30px;
+        }
+        
+        .user-profile .stat-item {
+            text-align: center;
+        }
+        
+        .user-profile .stat-item .number {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .user-profile .stat-item .label {
+            font-size: 12px;
+            color: #a0aec0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .user-profile .logout-btn {
+            padding: 10px 20px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .user-profile .logout-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(252, 129, 129, 0.4);
+        }
+        
+        /* ============================================
+           الأزرار
+           ============================================ */
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        
+        .btn-primary {
+            background: var(--bg-gradient);
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) {
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        .btn-success:hover:not(:disabled) {
+            box-shadow: 0 8px 25px rgba(72, 187, 120, 0.4);
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        .btn-danger:hover:not(:disabled) {
+            box-shadow: 0 8px 25px rgba(252, 129, 129, 0.4);
+        }
+        
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+        .btn-warning:hover:not(:disabled) {
+            box-shadow: 0 8px 25px rgba(246, 173, 85, 0.4);
+        }
+        
+        .btn-info {
+            background: var(--info);
+            color: white;
+        }
+        .btn-info:hover:not(:disabled) {
+            box-shadow: 0 8px 25px rgba(99, 179, 237, 0.4);
+        }
+        
+        .btn-outline {
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        .btn-outline:hover:not(:disabled) {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+        
+        /* ============================================
+           نموذج تحضير الدرس
+           ============================================ */
+        .prep-form-container {
+            background: #fafbff;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 20px 0 30px;
+            border: 1px solid #e8ecff;
+            animation: fadeIn 0.4s ease-out;
+        }
+        
+        .prep-form-container .form-title {
+            font-size: 22px;
+            color: #2d3748;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .form-grid .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .form-group {
+            margin-bottom: 5px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 14px;
+        }
+        
+        .form-group label .required {
+            color: var(--danger);
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: var(--transition);
+            font-family: inherit;
+            background: white;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
+        }
+        
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+        
+        .form-group .char-counter {
+            text-align: left;
+            font-size: 12px;
+            color: #a0aec0;
+            margin-top: 4px;
+        }
+        
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 25px;
+            justify-content: center;
+        }
+        
+        /* ============================================
+           قائمة التحضيرات
+           ============================================ */
+        .preps-section {
+            margin-top: 35px;
+        }
+        
+        .preps-section .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .preps-section .section-header h3 {
+            font-size: 20px;
+            color: #2d3748;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .preps-section .section-header .count-badge {
+            background: var(--primary);
+            color: white;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+        
+        .prep-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px 24px;
+            margin-bottom: 15px;
+            border: 1px solid #edf2f7;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        
+        .prep-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+        
+        .prep-card .prep-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .prep-card .prep-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+        
+        .prep-card .prep-title .subject-tag {
+            display: inline-block;
+            background: var(--bg-gradient);
+            color: white;
+            padding: 2px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-right: 8px;
+        }
+        
+        .prep-card .prep-meta {
+            display: flex;
+            gap: 15px;
+            color: #718096;
+            font-size: 13px;
+            flex-wrap: wrap;
+        }
+        
+        .prep-card .prep-meta i {
+            margin-left: 4px;
+        }
+        
+        .prep-card .prep-content {
+            color: #4a5568;
+            font-size: 14px;
+            line-height: 1.7;
+            margin: 10px 0;
+            max-height: 60px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .prep-card .prep-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #edf2f7;
+            flex-wrap: wrap;
+        }
+        
+        .prep-card .prep-actions .btn {
+            padding: 6px 14px;
+            font-size: 12px;
+        }
+        
+        /* ============================================
+           الرسم البياني
+           ============================================ */
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 30px;
+            border: 1px solid #edf2f7;
+        }
+        
+        .chart-container h4 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .chart-container canvas {
+            max-height: 200px;
+        }
+        
+        /* ============================================
+           التجاوب
+           ============================================ */
+        @media (max-width: 992px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-card {
+                padding: 20px;
+            }
+            
+            .app-header h1 {
+                font-size: 24px;
+            }
+            
+            .user-profile {
+                flex-direction: column;
+                text-align: center;
+                padding: 20px;
+            }
+            
+            .user-profile .user-info {
+                flex-direction: column;
+            }
+            
+            .user-profile .user-stats {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .prep-form-container {
+                padding: 20px;
+            }
+            
+            .prep-card .prep-header {
+                flex-direction: column;
+            }
+            
+            .form-actions .btn {
+                flex: 1;
+                justify-content: center;
+                min-width: 120px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+            
+            .main-card {
+                padding: 15px;
+                border-radius: 12px;
+            }
+            
+            .app-header .logo {
+                font-size: 36px;
+            }
+            
+            .app-header h1 {
+                font-size: 20px;
+            }
+            
+            .user-profile .stat-item .number {
+                font-size: 18px;
+            }
+            
+            .form-actions {
+                flex-direction: column;
+            }
+            
+            .form-actions .btn {
+                width: 100%;
+            }
+        }
+        
+        /* ============================================
+           شريط التمرير
+           ============================================ */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f0f0f0;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-dark);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="main-card" id="app">
+            
+            <!-- ==========================================
+                 الهيدر
+                 ========================================== -->
+            <div class="app-header">
+                <span class="version">v3.0</span>
+                <span class="logo">📚</span>
+                <h1>نظام تحضير الدروس</h1>
+                <p class="subtitle">قم بتحضير دروسك باحترافية واحفظها في السحابة</p>
+                <span class="role-badge"><i class="fas fa-chalkboard-teacher"></i> حساب المعلم</span>
+            </div>
+            
+            <!-- ==========================================
+                 حاوية الرسائل
+                 ========================================== -->
+            <div id="messageContainer"></div>
+            
+            <!-- ==========================================
+                 قسم تسجيل الدخول
+                 ========================================== -->
+            <div id="loginSection">
+                <div class="login-section">
+                    <h2>🔑 مرحباً بك</h2>
+                    <p class="login-desc">أدخل بياناتك للدخول إلى نظام تحضير الدروس</p>
+                    
+                    <div class="login-tabs">
+                        <button class="active" onclick="switchLoginTab('login')">
+                            <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
+                        </button>
+                        <button onclick="switchLoginTab('register')">
+                            <i class="fas fa-user-plus"></i> إنشاء حساب
+                        </button>
+                    </div>
+                    
+                    <!-- تسجيل الدخول -->
+                    <div id="loginForm">
+                        <div class="input-group">
+                            <label>البريد الإلكتروني</label>
+                            <input type="email" id="loginEmail" placeholder="example@gmail.com">
+                        </div>
+                        <div class="input-group">
+                            <label>كلمة المرور</label>
+                            <input type="password" id="loginPassword" placeholder="********">
+                        </div>
+                        <button class="login-btn" onclick="login()" id="loginBtn">
+                            <span id="loginSpinner" class="spinner hidden"></span>
+                            <span id="loginText"><i class="fas fa-sign-in-alt"></i> دخول</span>
+                        </button>
+                    </div>
+                    
+                    <!-- إنشاء حساب -->
+                    <div id="registerForm" class="hidden">
+                        <div class="input-group">
+                            <label>الاسم الكامل</label>
+                            <input type="text" id="regName" placeholder="أدخل اسمك الكامل">
+                        </div>
+                        <div class="input-group">
+                            <label>البريد الإلكتروني</label>
+                            <input type="email" id="regEmail" placeholder="example@gmail.com">
+                        </div>
+                        <div class="input-group">
+                            <label>كلمة المرور</label>
+                            <input type="password" id="regPassword" placeholder="******** (6 أحرف على الأقل)">
+                        </div>
+                        <button class="login-btn" onclick="register()" id="registerBtn">
+                            <span id="registerSpinner" class="spinner hidden"></span>
+                            <span id="registerText"><i class="fas fa-user-plus"></i> إنشاء حساب</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ==========================================
+                 قسم المستخدم (المعلم)
+                 ========================================== -->
+            <div id="userSection" class="user-section hidden">
+                
+                <!-- بطاقة المستخدم -->
+                <div class="user-profile">
+                    <div class="user-info">
+                        <div class="avatar" id="userAvatar">م</div>
+                        <div class="user-details">
+                            <div class="name" id="userNameDisplay">المعلم</div>
+                            <div class="email" id="userEmailDisplay">email@example.com</div>
+                        </div>
+                    </div>
+                    <div class="user-stats">
+                        <div class="stat-item">
+                            <div class="number" id="prepCount">0</div>
+                            <div class="label">تحضير</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="number" id="subjectCount">0</div>
+                            <div class="label">مواد</div>
+                        </div>
+                    </div>
+                    <button class="logout-btn" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> خروج
+                    </button>
+                </div>
+                
+                <!-- أزرار الإجراءات -->
+                <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:25px;">
+                    <button class="btn btn-success" onclick="togglePrepForm()">
+                        <i class="fas fa-plus-circle"></i> تحضير درس جديد
+                    </button>
+                    <button class="btn btn-info" onclick="loadAllData()">
+                        <i class="fas fa-sync-alt"></i> تحديث
+                    </button>
+                    <button class="btn btn-outline" onclick="exportAllPreps()">
+                        <i class="fas fa-file-export"></i> تصدير الكل
+                    </button>
+                </div>
+                
+                <!-- ==========================================
+                     نموذج تحضير الدرس
+                     ========================================== -->
+                <div id="prepForm" class="prep-form-container hidden">
+                    <div class="form-title">
+                        <i class="fas fa-pen-fancy" style="color:var(--primary);"></i>
+                        تحضير درس جديد
+                    </div>
+                    
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>المادة <span class="required">*</span></label>
+                            <input type="text" id="subject" placeholder="مثال: رياضيات">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>الوحدة <span class="required">*</span></label>
+                            <input type="text" id="unit" placeholder="مثال: الوحدة الثالثة">
+                        </div>
+                        
+                        <div class="form-group full-width">
+                            <label>الدرس <span class="required">*</span></label>
+                            <input type="text" id="lesson" placeholder="مثال: الدرس الأول - الأعداد الطبيعية">
+                        </div>
+                        
+                        <div class="form-group full-width">
+                            <label>الأهداف التعليمية</label>
+                            <textarea id="objectives" placeholder="أهداف الدرس..." rows="3"></textarea>
+                            <div class="char-counter"><span id="objectivesCount">0</span> حرف</div>
+                        </div>
+                        
+                        <div class="form-group full-width">
+                            <label>محتوى الدرس <span class="required">*</span></label>
+                            <textarea id="content" placeholder="المحتوى العلمي للدرس..." rows="5"></textarea>
+                            <div class="char-counter"><span id="contentCount">0</span> حرف</div>
+                        </div>
+                        
+                        <div class="form-group full-width">
+                            <label>الوسائل التعليمية</label>
+                            <textarea id="tools" placeholder="الوسائل والأدوات المستخدمة..." rows="2"></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>التقويم</label>
+                            <textarea id="assessment" placeholder="طرق التقويم..." rows="2"></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>حالة التحضير</label>
+                            <select id="prepStatus">
+                                <option value="مكتمل">✅ مكتمل</option>
+                                <option value="قيد الإعداد">⏳ قيد الإعداد</option>
+                                <option value="مراجعة">📝 مراجعة</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group full-width">
+                            <label>ملاحظات إضافية</label>
+                            <textarea id="notes" placeholder="أي ملاحظات إضافية..." rows="2"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button class="btn btn-success" onclick="savePrep()" id="savePrepBtn">
+                            <span id="saveSpinner" class="spinner hidden"></span>
+                            <span id="saveText"><i class="fas fa-save"></i> حفظ التحضير</span>
+                        </button>
+                        <button class="btn btn-primary" onclick="exportAsPDF()" id="pdfBtn">
+                            <i class="fas fa-file-pdf"></i> PDF
+                        </button>
+                        <button class="btn btn-primary" onclick="printPrep()" id="printBtn">
+                            <i class="fas fa-print"></i> طباعة
+                        </button>
+                        <button class="btn btn-warning" onclick="exportPrep()">
+                            <i class="fas fa-file-alt"></i> تصدير نص
+                        </button>
+                        <button class="btn btn-danger" onclick="hidePrepForm()">
+                            <i class="fas fa-times"></i> إلغاء
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- ==========================================
+                     قائمة التحضيرات
+                     ========================================== -->
+                <div class="preps-section" id="prepsSection">
+                    <div class="section-header">
+                        <h3>
+                            <i class="fas fa-list-ul" style="color:var(--primary);"></i>
+                            تحضيراتي السابقة
+                            <span class="count-badge" id="prepCountBadge">0</span>
+                        </h3>
+                        <div style="display:flex;gap:8px;">
+                            <button class="btn btn-sm btn-outline" onclick="loadPreps()">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="prepsContainer">
+                        <div style="text-align:center;color:#a0aec0;padding:40px 0;">
+                            <i class="fas fa-inbox" style="font-size:48px;display:block;margin-bottom:10px;"></i>
+                            لا توجد تحضيرات حالياً<br>
+                            <span style="font-size:14px;">ابدأ بتحضير درسك الأول الآن!</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- ==========================================
+                     الرسم البياني
+                     ========================================== -->
+                <div class="chart-container hidden" id="chartContainer">
+                    <h4><i class="fas fa-chart-bar" style="color:var(--primary);"></i> توزيع التحضيرات حسب المادة</h4>
+                    <canvas id="subjectChart"></canvas>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+    
+    <!-- ==========================================
+         كود JavaScript
+         ========================================== -->
+    <script>
+        // ============================================
+        // تهيئة Firebase
+        // ============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyC31P3GxbtuFEl34czIe0KFuuKNv3JDKBU",
+            authDomain: "khitmaty1.firebaseapp.com",
+            projectId: "khitmaty1",
+            storageBucket: "khitmaty1.firebasestorage.app",
+            messagingSenderId: "555189930690",
+            appId: "1:555189930690:web:8bbd5347b7a3596923095b"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        
+        // تمكين الإعدادات
+        db.settings({ timestampsInSnapshots: true });
+        
+        console.log('🔥 Firebase initialized - Teacher App');
+        
+        // ============================================
+        // المتغيرات العامة
+        // ============================================
+        let currentUser = null;
+        let currentUserData = null;
+        let chartInstance = null;
+        let allPreps = [];
+        let isFormVisible = false;
+        let unsubscribePreps = null;
+        
+        // ============================================
+        // دوال واجهة تسجيل الدخول
+        // ============================================
+        
+        function switchLoginTab(tab) {
+            const tabs = document.querySelectorAll('.login-tabs button');
+            tabs.forEach(t => t.classList.remove('active'));
+            
+            if (tab === 'login') {
+                tabs[0].classList.add('active');
+                document.getElementById('loginForm').classList.remove('hidden');
+                document.getElementById('registerForm').classList.add('hidden');
+            } else {
+                tabs[1].classList.add('active');
+                document.getElementById('loginForm').classList.add('hidden');
+                document.getElementById('registerForm').classList.remove('hidden');
+            }
+        }
+        
+        // ============================================
+        // دوال المصادقة
+        // ============================================
+        
+        function login() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const btn = document.getElementById('loginBtn');
+            const spinner = document.getElementById('loginSpinner');
+            const text = document.getElementById('loginText');
+            
+            if (!email || !password) {
+                showMessage('⚠️ الرجاء إدخال البريد الإلكتروني وكلمة المرور', 'error');
+                return;
+            }
+            
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            text.innerHTML = 'جاري الدخول...';
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    btn.disabled = false;
+                    spinner.classList.add('hidden');
+                    text.innerHTML = '<i class="fas fa-sign-in-alt"></i> دخول';
+                    showMessage('✅ تم تسجيل الدخول بنجاح', 'success');
+                })
+                .catch((error) => {
+                    btn.disabled = false;
+                    spinner.classList.add('hidden');
+                    text.innerHTML = '<i class="fas fa-sign-in-alt"></i> دخول';
+                    showMessage('❌ ' + getAuthErrorMessage(error.code), 'error');
+                });
+        }
+        
+        function register() {
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const btn = document.getElementById('registerBtn');
+            const spinner = document.getElementById('registerSpinner');
+            const text = document.getElementById('registerText');
+            
+            if (!name) {
+                showMessage('⚠️ الرجاء إدخال الاسم الكامل', 'error');
+                return;
+            }
+            if (!email || !isValidEmail(email)) {
+                showMessage('⚠️ الرجاء إدخال بريد إلكتروني صحيح', 'error');
+                return;
+            }
+            if (!password || password.length < 6) {
+                showMessage('⚠️ كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'error');
+                return;
+            }
+            
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            text.innerHTML = 'جاري إنشاء الحساب...';
+            
+            auth.createUserWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    const user = userCredential.user;
+                    
+                    // حفظ بيانات المستخدم في Firestore
+                    return db.collection('users').doc(user.uid).set({
+                        name: name,
+                        email: email,
+                        role: 'teacher',
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        lastLogin: firebase.firestore.FieldValue.serverTimestamp(),
+                        prepCount: 0
+                    }).then(() => {
+                        btn.disabled = false;
+                        spinner.classList.add('hidden');
+                        text.innerHTML = '<i class="fas fa-user-plus"></i> إنشاء حساب';
+                        showMessage('🎉 تم إنشاء الحساب بنجاح!', 'success');
+                    });
+                })
+                .catch((error) => {
+                    btn.disabled = false;
+                    spinner.classList.add('hidden');
+                    text.innerHTML = '<i class="fas fa-user-plus"></i> إنشاء حساب';
+                    showMessage('❌ ' + getAuthErrorMessage(error.code), 'error');
+                });
+        }
+        
+        function logout() {
+            if (confirm('هل أنت متأكد من تسجيل الخروج؟')) {
+                if (unsubscribePreps) {
+                    unsubscribePreps();
+                    unsubscribePreps = null;
+                }
+                auth.signOut().then(() => {
+                    showMessage('✅ تم تسجيل الخروج', 'success');
+                    resetUI();
+                });
+            }
+        }
+        
+        function getAuthErrorMessage(code) {
+            const messages = {
+                'auth/user-not-found': 'البريد الإلكتروني غير مسجل',
+                'auth/wrong-password': 'كلمة المرور غير صحيحة',
+                'auth/email-already-in-use': 'البريد الإلكتروني مستخدم مسبقاً',
+                'auth/invalid-email': 'بريد إلكتروني غير صحيح',
+                'auth/weak-password': 'كلمة المرور ضعيفة (6 أحرف على الأقل)',
+                'auth/too-many-requests': 'محاولات كثيرة، حاول لاحقاً',
+                'auth/network-request-failed': 'مشكلة في الاتصال بالإنترنت'
+            };
+            return messages[code] || 'حدث خطأ غير معروف';
+        }
+        
+        function isValidEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+        
+        // ============================================
+        // دوال واجهة المستخدم
+        // ============================================
+        
+        function showUserSection(userData) {
+            currentUserData = userData;
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('userSection').classList.remove('hidden');
+            document.getElementById('userNameDisplay').textContent = userData.name || 'معلم';
+            document.getElementById('userEmailDisplay').textContent = auth.currentUser.email;
+            document.getElementById('userAvatar').textContent = (userData.name || 'م').charAt(0);
+            
+            loadAllData();
+        }
+        
+        function resetUI() {
+            currentUser = null;
+            currentUserData = null;
+            allPreps = [];
+            document.getElementById('userSection').classList.add('hidden');
+            document.getElementById('loginSection').classList.remove('hidden');
+            document.getElementById('prepForm').classList.add('hidden');
+            document.getElementById('prepsContainer').innerHTML = `
+                <div style="text-align:center;color:#a0aec0;padding:40px 0;">
+                    <i class="fas fa-inbox" style="font-size:48px;display:block;margin-bottom:10px;"></i>
+                    لا توجد تحضيرات حالياً
+                </div>
+            `;
+            document.getElementById('chartContainer').classList.add('hidden');
+            isFormVisible = false;
+            if (chartInstance) {
+                chartInstance.destroy();
+                chartInstance = null;
+            }
+            document.getElementById('loginEmail').value = '';
+            document.getElementById('loginPassword').value = '';
+        }
+        
+        function showMessage(text, type = 'info', duration = 3000) {
+            const container = document.getElementById('messageContainer');
+            const msg = document.createElement('div');
+            const colors = {
+                success: '#48bb78',
+                error: '#fc8181',
+                warning: '#f6ad55',
+                info: '#63b3ed'
+            };
+            const icons = {
+                success: '✅',
+                error: '❌',
+                warning: '⚠️',
+                info: 'ℹ️'
+            };
+            
+            msg.style.cssText = `
+                background: white;
+                border-right: 4px solid ${colors[type] || colors.info};
+                padding: 15px 20px;
+                margin-bottom: 10px;
+                border-radius: 8px;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+                animation: slideInRight 0.3s ease-out;
+                font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+                direction: rtl;
+            `;
+            
+            msg.innerHTML = `
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <span style="font-size:20px;">${icons[type] || '📌'}</span>
+                    <span style="flex:1;color:#2d3748;">${text}</span>
+                    <button onclick="this.parentElement.parentElement.remove()" 
+                            style="background:none;border:none;cursor:pointer;font-size:18px;color:#a0aec0;">
+                        ✕
+                    </button>
+                </div>
+            `;
+            
+            container.appendChild(msg);
+            
+            if (duration > 0) {
+                setTimeout(() => {
+                    if (msg.parentElement) {
+                        msg.style.opacity = '0';
+                        msg.style.transform = 'translateX(20px)';
+                        msg.style.transition = 'all 0.3s ease-out';
+                        setTimeout(() => {
+                            if (msg.parentElement) msg.remove();
+                        }, 300);
+                    }
+                }, duration);
+            }
+        }
+        
+        // ============================================
+        // دوال تحميل البيانات
+        // ============================================
+        
+        function loadAllData() {
+            loadPreps();
+            loadStats();
+            loadChart();
+        }
+        
+        function loadPreps() {
+            const userId = auth.currentUser.uid;
+            
+            if (unsubscribePreps) {
+                unsubscribePreps();
+                unsubscribePreps = null;
+            }
+            
+            unsubscribePreps = db.collection('preps')
+                .where('userId', '==', userId)
+                .orderBy('createdAt', 'desc')
+                .onSnapshot((snapshot) => {
+                    const preps = [];
+                    snapshot.forEach((doc) => {
+                        preps.push({
+                            id: doc.id,
+                            ...doc.data()
+                        });
+                    });
+                    
+                    allPreps = preps;
+                    renderPreps(preps);
+                    updateBadge(preps.length);
+                }, (error) => {
+                    showMessage('❌ خطأ في تحميل التحضيرات: ' + error.message, 'error');
+                });
+        }
+        
+        function renderPreps(preps) {
+            const container = document.getElementById('prepsContainer');
+            
+            if (preps.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center;color:#a0aec0;padding:40px 0;">
+                        <i class="fas fa-inbox" style="font-size:48px;display:block;margin-bottom:10px;"></i>
+                        لا توجد تحضيرات حالياً<br>
+                        <span style="font-size:14px;">ابدأ بتحضير درسك الأول الآن!</span>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            preps.forEach((prep, index) => {
+                const date = prep.createdAt ? formatDate(prep.createdAt) : 'غير محدد';
+                const subject = prep.subject || 'غير محدد';
+                const lessonName = prep.lesson || 'درس غير محدد';
+                const unitName = prep.unit || 'غير محدد';
+                const content = prep.content || '';
+                const status = prep.status || 'مكتمل';
+                const statusIcon = status === 'مكتمل' ? '✅' : status === 'قيد الإعداد' ? '⏳' : '📝';
+                
+                html += `
+                    <div class="prep-card">
+                        <div class="prep-header">
+                            <div class="prep-title">
+                                ${escapeHTML(lessonName)}
+                                <span class="subject-tag">${escapeHTML(subject)}</span>
+                            </div>
+                            <div class="prep-meta">
+                                <span><i class="fas fa-folder"></i> ${escapeHTML(unitName)}</span>
+                                <span><i class="fas fa-calendar"></i> ${escapeHTML(date)}</span>
+                                <span>${statusIcon} ${escapeHTML(status)}</span>
+                            </div>
+                        </div>
+                        <div class="prep-content">${escapeHTML(content)}</div>
+                        <div class="prep-actions">
+                            <button class="btn btn-sm btn-primary" onclick="viewPrep('${prep.id}')">
+                                <i class="fas fa-eye"></i> عرض
+                            </button>
+                            <button class="btn btn-sm btn-success" onclick="exportSinglePDF('${prep.id}')">
+                                <i class="fas fa-file-pdf"></i> PDF
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="deletePrep('${prep.id}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        function loadStats() {
+            const userId = auth.currentUser.uid;
+            
+            db.collection('preps')
+                .where('userId', '==', userId)
+                .get()
+                .then((snapshot) => {
+                    const total = snapshot.size;
+                    const subjects = new Set();
+                    snapshot.forEach((doc) => {
+                        const data = doc.data();
+                        if (data.subject) subjects.add(data.subject);
+                    });
+                    
+                    document.getElementById('prepCount').textContent = total;
+                    document.getElementById('subjectCount').textContent = subjects.size;
+                    
+                    // تحديث عدد التحضيرات في ملف المستخدم
+                    db.collection('users').doc(userId).update({
+                        prepCount: total
+                    }).catch(() => {});
+                })
+                .catch((error) => {
+                    console.error('Error loading stats:', error);
+                });
+        }
+        
+        function loadChart() {
+            const userId = auth.currentUser.uid;
+            
+            db.collection('preps')
+                .where('userId', '==', userId)
+                .get()
+                .then((snapshot) => {
+                    const subjectCount = {};
+                    snapshot.forEach((doc) => {
+                        const data = doc.data();
+                        const subject = data.subject || 'غير محدد';
+                        subjectCount[subject] = (subjectCount[subject] || 0) + 1;
+                    });
+                    
+                    const labels = Object.keys(subjectCount);
+                    const values = Object.values(subjectCount);
+                    
+                    if (labels.length === 0) {
+                        document.getElementById('chartContainer').classList.add('hidden');
+                        return;
+                    }
+                    
+                    document.getElementById('chartContainer').classList.remove('hidden');
+                    
+                    const ctx = document.getElementById('subjectChart').getContext('2d');
+                    
+                    if (chartInstance) {
+                        chartInstance.destroy();
+                        chartInstance = null;
+                    }
+                    
+                    const colors = ['#667eea', '#48bb78', '#fc8181', '#f6ad55', '#63b3ed', '#9f7aea', '#ed64a6', '#38a169'];
+                    const chartColors = labels.map((_, i) => colors[i % colors.length]);
+                    
+                    chartInstance = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'عدد التحضيرات',
+                                data: values,
+                                backgroundColor: chartColors,
+                                borderRadius: 8,
+                                borderSkipped: false
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { display: false }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: { stepSize: 1 }
+                                }
+                            }
+                        }
+                    });
+                })
+                .catch((error) => {
+                    console.error('Error loading chart:', error);
+                });
+        }
+        
+        function updateBadge(count) {
+            document.getElementById('prepCountBadge').textContent = count;
+        }
+        
+        // ============================================
+        // دوال نموذج التحضير
+        // ============================================
+        
+        function togglePrepForm() {
+            const form = document.getElementById('prepForm');
+            if (form.classList.contains('hidden')) {
+                form.classList.remove('hidden');
+                isFormVisible = true;
+                setTimeout(() => form.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+            } else {
+                hidePrepForm();
+            }
+        }
+        
+        function hidePrepForm() {
+            document.getElementById('prepForm').classList.add('hidden');
+            isFormVisible = false;
+            document.querySelectorAll('#prepForm input, #prepForm textarea, #prepForm select').forEach(el => {
+                if (el.tagName === 'SELECT') {
+                    el.selectedIndex = 0;
+                } else {
+                    el.value = '';
+                }
+            });
+            document.getElementById('objectivesCount').textContent = '0';
+            document.getElementById('contentCount').textContent = '0';
+        }
+        
+        // عداد الأحرف
+        document.getElementById('objectives').addEventListener('input', function() {
+            document.getElementById('objectivesCount').textContent = this.value.length;
+        });
+        document.getElementById('content').addEventListener('input', function() {
+            document.getElementById('contentCount').textContent = this.value.length;
+        });
+        
+        // ============================================
+        // دوال حفظ التحضير
+        // ============================================
+        
+        function savePrep() {
+            const subject = document.getElementById('subject').value.trim();
+            const unit = document.getElementById('unit').value.trim();
+            const lesson = document.getElementById('lesson').value.trim();
+            const objectives = document.getElementById('objectives').value.trim();
+            const content = document.getElementById('content').value.trim();
+            const tools = document.getElementById('tools').value.trim();
+            const assessment = document.getElementById('assessment').value.trim();
+            const notes = document.getElementById('notes').value.trim();
+            const status = document.getElementById('prepStatus').value;
+            
+            if (!subject) {
+                showMessage('⚠️ الرجاء إدخال المادة', 'error');
+                document.getElementById('subject').focus();
+                return;
+            }
+            if (!unit) {
+                showMessage('⚠️ الرجاء إدخال الوحدة', 'error');
+                document.getElementById('unit').focus();
+                return;
+            }
+            if (!lesson) {
+                showMessage('⚠️ الرجاء إدخال الدرس', 'error');
+                document.getElementById('lesson').focus();
+                return;
+            }
+            if (!content) {
+                showMessage('⚠️ الرجاء إدخال محتوى الدرس', 'error');
+                document.getElementById('content').focus();
+                return;
+            }
+            
+            const btn = document.getElementById('savePrepBtn');
+            const spinner = document.getElementById('saveSpinner');
+            const text = document.getElementById('saveText');
+            
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            text.innerHTML = 'جاري الحفظ...';
+            
+            const prepData = {
+                userId: auth.currentUser.uid,
+                userEmail: auth.currentUser.email,
+                subject: subject,
+                unit: unit,
+                lesson: lesson,
+                objectives: objectives,
+                content: content,
+                tools: tools,
+                assessment: assessment,
+                notes: notes,
+                status: status,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            
+            db.collection('preps').add(prepData)
+                .then(() => {
+                    btn.disabled = false;
+                    spinner.classList.add('hidden');
+                    text.innerHTML = '<i class="fas fa-save"></i> حفظ التحضير';
+                    showMessage('✅ تم حفظ التحضير بنجاح!', 'success');
+                    hidePrepForm();
+                    loadStats();
+                    loadChart();
+                })
+                .catch((error) => {
+                    btn.disabled = false;
+                    spinner.classList.add('hidden');
+                    text.innerHTML = '<i class="fas fa-save"></i> حفظ التحضير';
+                    showMessage('❌ حدث خطأ: ' + error.message, 'error');
+                });
+        }
+        
+        // ============================================
+        // دوال عرض التحضير
+        // ============================================
+        
+        function viewPrep(prepId) {
+            const prep = allPreps.find(p => p.id === prepId);
+            if (!prep) {
+                showMessage('⚠️ التحضير غير موجود', 'error');
+                return;
+            }
+            showPrepDetail(prep);
+        }
+        
+        function showPrepDetail(prep) {
+            const content = `
+                <div style="background:white;padding:30px;border-radius:12px;max-width:700px;margin:0 auto;max-height:80vh;overflow-y:auto;">
+                    <h3 style="color:#2d3748;margin-bottom:20px;text-align:center;">
+                        📖 ${escapeHTML(prep.lesson || 'درس غير محدد')}
+                    </h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;background:#f8f9ff;padding:15px;border-radius:8px;">
+                        <div><strong>المادة:</strong> ${escapeHTML(prep.subject || 'غير محدد')}</div>
+                        <div><strong>الوحدة:</strong> ${escapeHTML(prep.unit || 'غير محدد')}</div>
+                        <div><strong>التاريخ:</strong> ${prep.createdAt ? formatDate(prep.createdAt) : 'غير محدد'}</div>
+                        <div><strong>الحالة:</strong> ${escapeHTML(prep.status || 'مكتمل')}</div>
+                    </div>
+                    ${prep.objectives ? `<div style="margin-bottom:15px;"><strong>🎯 الأهداف:</strong><br>${escapeHTML(prep.objectives)}</div>` : ''}
+                    ${prep.content ? `<div style="margin-bottom:15px;"><strong>📝 المحتوى:</strong><br>${escapeHTML(prep.content)}</div>` : ''}
+                    ${prep.tools ? `<div style="margin-bottom:15px;"><strong>🛠️ الوسائل:</strong><br>${escapeHTML(prep.tools)}</div>` : ''}
+                    ${prep.assessment ? `<div style="margin-bottom:15px;"><strong>📊 التقويم:</strong><br>${escapeHTML(prep.assessment)}</div>` : ''}
+                    ${prep.notes ? `<div style="margin-bottom:15px;"><strong>📌 ملاحظات:</strong><br>${escapeHTML(prep.notes)}</div>` : ''}
+                    <div style="display:flex;gap:10px;margin-top:20px;justify-content:center;flex-wrap:wrap;">
+                        <button class="btn btn-primary" onclick="printPrepDetail()">🖨️ طباعة</button>
+                        <button class="btn btn-danger" onclick="closeModal()">إغلاق</button>
+                    </div>
+                </div>
+            `;
+            
+            const modal = document.createElement('div');
+            modal.id = 'prepModal';
+            modal.style.cssText = `
+                position:fixed;top:0;left:0;width:100%;height:100%;
+                background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;
+                z-index:9999;padding:20px;animation:fadeIn 0.3s ease-out;
+                backdrop-filter:blur(5px);
+            `;
+            modal.innerHTML = content;
+            document.body.appendChild(modal);
+            
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) closeModal();
+            });
+            
+            window._prepDetailHTML = content;
+        }
+        
+        function closeModal() {
+            const modal = document.getElementById('prepModal');
+            if (modal) modal.remove();
+        }
+        
+        function printPrepDetail() {
+            if (window._prepDetailHTML) {
+                const printWindow = window.open('', '_blank', 'width=800,height=600');
+                if (!printWindow) {
+                    showMessage('⚠️ الرجاء السماح للنوافذ المنبثقة', 'warning');
+                    return;
+                }
+                printWindow.document.write(`
+                    <html><head><title>تحضير درس</title>
+                    <style>
+                        body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; direction: rtl; }
+                        * { box-sizing: border-box; }
+                        @media print { body { padding: 20px; } }
+                    </style>
+                    </head><body>${window._prepDetailHTML}</body></html>
+                `);
+                printWindow.document.close();
+                setTimeout(() => {
+                    printWindow.print();
+                }, 500);
+            }
+        }
+        
+        // ============================================
+        // دوال PDF والطباعة
+        // ============================================
+        
+        function exportAsPDF() {
+            const subject = document.getElementById('subject').value.trim();
+            const lesson = document.getElementById('lesson').value.trim();
+            const content = document.getElementById('content').value.trim();
+            
+            if (!subject || !lesson || !content) {
+                showMessage('⚠️ الرجاء ملء البيانات الأساسية أولاً', 'warning');
+                return;
+            }
+            
+            const lessonData = getCurrentFormData();
+            const html = generatePrintHTML(lessonData);
+            
+            // تحويل HTML إلى PDF باستخدام window.print
+            const printWindow = window.open('', '_blank', 'width=900,height=700');
+            if (!printWindow) {
+                showMessage('⚠️ الرجاء السماح للنوافذ المنبثقة', 'warning');
+                return;
+            }
+            printWindow.document.write(html);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => {
+                printWindow.print();
+            }, 500);
+            
+            showMessage('✅ تم فتح PDF للطباعة', 'success');
+        }
+        
+        function exportSinglePDF(prepId) {
+            const prep = allPreps.find(p => p.id === prepId);
+            if (!prep) {
+                showMessage('⚠️ التحضير غير موجود', 'error');
+                return;
+            }
+            
+            const html = generatePrintHTML({
+                subject: prep.subject || '',
+                unit: prep.unit || '',
+                lesson: prep.lesson || '',
+                objectives: prep.objectives || '',
+                content: prep.content || '',
+                tools: prep.tools || '',
+                assessment: prep.assessment || '',
+                notes: prep.notes || '',
+                status: prep.status || 'مكتمل'
+            });
+            
+            const printWindow = window.open('', '_blank', 'width=900,height=700');
+            if (!printWindow) {
+                showMessage('⚠️ الرجاء السماح للنوافذ المنبثقة', 'warning');
+                return;
+            }
+            printWindow.document.write(html);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => {
+                printWindow.print();
+            }, 500);
+            
+            showMessage('✅ تم فتح PDF للطباعة', 'success');
+        }
+        
+        function printPrep() {
+            const subject = document.getElementById('subject').value.trim();
+            const lesson = document.getElementById('lesson').value.trim();
+            const content = document.getElementById('content').value.trim();
+            
+            if (!subject || !lesson || !content) {
+                showMessage('⚠️ الرجاء ملء البيانات الأساسية أولاً', 'warning');
+                return;
+            }
+            
+            const lessonData = getCurrentFormData();
+            const html = generatePrintHTML(lessonData);
+            
+            const printWindow = window.open('', '_blank', 'width=900,height=700');
+            if (!printWindow) {
+                showMessage('⚠️ الرجاء السماح للنوافذ المنبثقة', 'warning');
+                return;
+            }
+            printWindow.document.write(html);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => {
+                printWindow.print();
+            }, 500);
+        }
+        
+        function getCurrentFormData() {
+            return {
+                subject: document.getElementById('subject').value.trim(),
+                unit: document.getElementById('unit').value.trim(),
+                lesson: document.getElementById('lesson').value.trim(),
+                objectives: document.getElementById('objectives').value.trim(),
+                content: document.getElementById('content').value.trim(),
+                tools: document.getElementById('tools').value.trim(),
+                assessment: document.getElementById('assessment').value.trim(),
+                notes: document.getElementById('notes').value.trim(),
+                status: document.getElementById('prepStatus').value
+            };
+        }
+        
+        function generatePrintHTML(lessonData) {
+            const now = new Date().toLocaleString('ar-EG');
+            return `
+                <!DOCTYPE html>
+                <html dir="rtl">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>تحضير درس - ${lessonData.lesson}</title>
+                    <style>
+                        body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; max-width: 900px; margin: 0 auto; }
+                        .header { text-align: center; border-bottom: 3px solid #667eea; padding-bottom: 20px; margin-bottom: 30px; }
+                        .header h1 { color: #667eea; font-size: 28px; margin: 0; }
+                        .header .date { color: #888; font-size: 14px; margin-top: 5px; }
+                        .section { margin-bottom: 20px; padding: 15px; background: #f8f9ff; border-radius: 8px; border-right: 4px solid #667eea; }
+                        .section h3 { color: #667eea; margin-top: 0; margin-bottom: 10px; }
+                        .section .content { color: #555; line-height: 1.8; white-space: pre-wrap; }
+                        .info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; background: #f8f9ff; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+                        .info-grid .item { text-align: center; }
+                        .info-grid .item .label { font-size: 12px; color: #aaa; }
+                        .info-grid .item .value { font-size: 16px; font-weight: 600; color: #333; }
+                        .footer { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 2px solid #eee; color: #999; font-size: 12px; }
+                        .status-badge { display: inline-block; padding: 2px 12px; border-radius: 12px; font-size: 12px; background: #c6f6d5; color: #22543d; }
+                        @media print { body { padding: 20px; } .section { break-inside: avoid; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>📚 تحضير درس</h1>
+                        <div class="date">${now}</div>
+                    </div>
+                    
+                    <div class="info-grid">
+                        <div class="item"><div class="label">المادة</div><div class="value">${escapeHTML(lessonData.subject || 'غير محدد')}</div></div>
+                        <div class="item"><div class="label">الوحدة</div><div class="value">${escapeHTML(lessonData.unit || 'غير محدد')}</div></div>
+                        <div class="item"><div class="label">الدرس</div><div class="value"><span class="status-badge">${escapeHTML(lessonData.lesson || 'غير محدد')}</span></div></div>
+                    </div>
+                    
+                    ${lessonData.objectives ? `<div class="section"><h3>🎯 الأهداف</h3><div class="content">${escapeHTML(lessonData.objectives)}</div></div>` : ''}
+                    ${lessonData.content ? `<div class="section"><h3>📝 المحتوى</h3><div class="content">${escapeHTML(lessonData.content)}</div></div>` : ''}
+                    ${lessonData.tools ? `<div class="section"><h3>🛠️ الوسائل التعليمية</h3><div class="content">${escapeHTML(lessonData.tools)}</div></div>` : ''}
+                    ${lessonData.assessment ? `<div class="section"><h3>📊 التقويم</h3><div class="content">${escapeHTML(lessonData.assessment)}</div></div>` : ''}
+                    ${lessonData.notes ? `<div class="section"><h3>📌 ملاحظات</h3><div class="content">${escapeHTML(lessonData.notes)}</div></div>` : ''}
+                    
+                    <div class="footer">تم إنشاء هذا التحضير بواسطة نظام تحضير الدروس v3.0<br>${now}</div>
+                </body>
+                </html>
+            `;
+        }
+        
+        // ============================================
+        // دوال التصدير
+        // ============================================
+        
+        function exportPrep() {
+            const subject = document.getElementById('subject').value.trim();
+            const lesson = document.getElementById('lesson').value.trim();
+            const content = document.getElementById('content').value.trim();
+            
+            if (!subject && !lesson && !content) {
+                showMessage('⚠️ الرجاء كتابة محتوى التحضير أولاً', 'warning');
+                return;
+            }
+            
+            const lessonData = getCurrentFormData();
+            
+            let text = '=== تحضير درس ===\n\n';
+            text += `المادة: ${lessonData.subject || 'غير محدد'}\n`;
+            text += `الوحدة: ${lessonData.unit || 'غير محدد'}\n`;
+            text += `الدرس: ${lessonData.lesson || 'غير محدد'}\n`;
+            text += `الحالة: ${lessonData.status || 'مكتمل'}\n\n`;
+            text += `--- الأهداف ---\n${lessonData.objectives || 'غير محدد'}\n\n`;
+            text += `--- المحتوى ---\n${lessonData.content || 'غير محدد'}\n\n`;
+            text += `--- الوسائل ---\n${lessonData.tools || 'غير محدد'}\n\n`;
+            text += `--- التقويم ---\n${lessonData.assessment || 'غير محدد'}\n\n`;
+            text += `--- ملاحظات ---\n${lessonData.notes || 'غير محدد'}\n\n`;
+            text += `تاريخ التصدير: ${new Date().toLocaleString('ar-EG')}`;
+            
+            downloadFile(text, `تحضير_${lessonData.lesson || 'درس'}_${new Date().toISOString().slice(0,10)}.txt`, 'text/plain');
+            showMessage('✅ تم تصدير التحضير بنجاح!', 'success');
+        }
+        
+        function exportAllPreps() {
+            if (allPreps.length === 0) {
+                showMessage('⚠️ لا توجد تحضيرات للتصدير', 'warning');
+                return;
+            }
+            
+            let text = '=== تقرير جميع التحضيرات ===\n';
+            text += `عدد التحضيرات: ${allPreps.length}\n`;
+            text += `تاريخ التقرير: ${new Date().toLocaleString('ar-EG')}\n\n`;
+            text += '='.repeat(50) + '\n\n';
+            
+            allPreps.forEach((prep, i) => {
+                text += `تحضير رقم ${i + 1}\n`;
+                text += `المادة: ${prep.subject || 'غير محدد'}\n`;
+                text += `الوحدة: ${prep.unit || 'غير محدد'}\n`;
+                text += `الدرس: ${prep.lesson || 'غير محدد'}\n`;
+                text += `التاريخ: ${prep.createdAt ? formatDate(prep.createdAt) : 'غير محدد'}\n`;
+                text += `الحالة: ${prep.status || 'مكتمل'}\n`;
+                text += `المحتوى: ${prep.content || ''}\n`;
+                text += '-'.repeat(30) + '\n\n';
+            });
+            
+            downloadFile(text, `تقرير_التحضيرات_${new Date().toISOString().slice(0,10)}.txt`, 'text/plain');
+            showMessage('✅ تم تصدير جميع التحضيرات بنجاح!', 'success');
+        }
+        
+        function downloadFile(content, filename, type) {
+            const blob = new Blob([content], { type: type + ';charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+        }
+        
+        // ============================================
+        // دوال حذف التحضير
+        // ============================================
+        
+        function deletePrep(prepId) {
+            if (!confirm('⚠️ هل أنت متأكد من حذف هذا التحضير؟')) return;
+            
+            db.collection('preps').doc(prepId).delete()
+                .then(() => {
+                    showMessage('✅ تم حذف التحضير بنجاح', 'success');
+                    loadStats();
+                    loadChart();
+                })
+                .catch((error) => {
+                    showMessage('❌ حدث خطأ: ' + error.message, 'error');
+                });
+        }
+        
+        // ============================================
+        // دوال مساعدة
+        // ============================================
+        
+        function escapeHTML(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function formatDate(timestamp) {
+            if (!timestamp) return 'غير محدد';
+            const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+            return date.toLocaleString('ar-EG', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        // ============================================
+        // مستمع حالة المصادقة
+        // ============================================
+        
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                currentUser = user;
+                // جلب بيانات المستخدم من Firestore
+                db.collection('users').doc(user.uid).get()
+                    .then((doc) => {
+                        if (doc.exists) {
+                            const userData = doc.data();
+                            // التحقق من أن المستخدم معلم
+                            if (userData.role === 'teacher' || !userData.role) {
+                                showUserSection(userData);
+                            } else {
+                                showMessage('⚠️ هذا الحساب ليس حساب معلم', 'error');
+                                auth.signOut();
+                            }
+                        } else {
+                            // إنشاء بيانات المستخدم إذا لم توجد
+                            return db.collection('users').doc(user.uid).set({
+                                name: user.displayName || 'معلم',
+                                email: user.email,
+                                role: 'teacher',
+                                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                                lastLogin: firebase.firestore.FieldValue.serverTimestamp(),
+                                prepCount: 0
+                            }).then(() => {
+                                return db.collection('users').doc(user.uid).get();
+                            });
+                        }
+                    })
+                    .then((doc) => {
+                        if (doc && doc.exists) {
+                            showUserSection(doc.data());
+                        }
+                    })
+                    .catch((error) => {
+                        console.error('Error loading user data:', error);
+                        showMessage('❌ حدث خطأ في تحميل بيانات المستخدم', 'error');
+                    });
+            } else {
+                resetUI();
+            }
+        });
+        
+        // دعم Enter لتسجيل الدخول
+        document.getElementById('loginEmail').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById('loginPassword').focus();
+        });
+        document.getElementById('loginPassword').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') login();
+        });
+        document.getElementById('regName').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById('regEmail').focus();
+        });
+        document.getElementById('regEmail').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById('regPassword').focus();
+        });
+        document.getElementById('regPassword').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') register();
+        });
+        
+        console.log('📚 نظام تحضير الدروس - نسخة المعلم v3.0');
+        console.log('🔥 Firebase متصل بنجاح');
+    </script>
+</body>
+</html>
